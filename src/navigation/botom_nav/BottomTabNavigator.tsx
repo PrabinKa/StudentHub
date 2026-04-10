@@ -4,7 +4,6 @@ import { RouteProp } from '@react-navigation/native';
 import { TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import StudentListScreen from '../../screens/students/StudentListScreen';
-import AttendenceScreen from '../../screens/attendence/AttendenceScreen';
 import CourseListScreen from '../../screens/courses/CourseListScreen';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { IconName } from '../../types/icon';
@@ -12,6 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { verticalScale } from 'react-native-size-matters';
 import { TabParamList } from '../types';
 import SettingsScreen from '../../screens/settings/SettingsScreen';
+import AttendanceScreen from '../../screens/attendence/AttendanceScreen';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -69,7 +69,7 @@ const BottomTabNavigator = () => {
             })}
         >
             <Tab.Screen name="StudentList" component={StudentListScreen} options={{ tabBarLabel: 'Students' }} />
-            <Tab.Screen name='AttendanceModule' component={AttendenceScreen} options={{ tabBarLabel: 'Attendance' }} />
+            <Tab.Screen name='AttendanceModule' component={AttendanceScreen} options={{ tabBarLabel: 'Attendance' }} />
             <Tab.Screen
                 name="CourseList"
                 component={CourseListScreen}

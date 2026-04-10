@@ -1,5 +1,5 @@
 export * from "./auth/LoginScreen";
-export * from "./attendence/AttendenceScreen";
+export * from "./attendence/AttendanceScreen";
 export * from "./courses/CourseListScreen";
 export * from "./notes/NotesScreen";
 export * from "./students/StudentListScreen";
