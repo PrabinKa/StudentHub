@@ -16,6 +16,7 @@ import { ButtonComponent, InputField } from '../../components';
 import { moderateScale } from 'react-native-size-matters';
 import { getFontSize } from '../../theme/fonts';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import { loginSchema } from '../../schemas/LoginSchema';
 import { z } from 'zod';
 import { storeData } from '../../utils/storage';
@@ -28,6 +29,7 @@ interface LoginScreenProps {
 
 const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const { theme } = useTheme();
+  const { login } = useAuth();
   const [secureTextEntry, setSecureTextEntry] = useState(true);
   const [loginError, setLoginError] = useState('');
 
@@ -46,9 +48,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const onSubmit = async (data: LoginFormData) => {
     if (data.username === 'admin' && data.password === '123456') {
       setLoginError('');
-      await storeData('authToken', 'msbdcue9493r8d39dn239e3nd38dxj389d');
-      // Navigate to main stack (replace with your navigation)
-      navigation?.replace('MainStack');
+      await login();
     } else {
       setLoginError('Invalid username or password');
     }

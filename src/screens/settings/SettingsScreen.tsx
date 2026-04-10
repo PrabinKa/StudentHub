@@ -4,11 +4,13 @@ import { AppModal, ButtonComponent, ScreenWrapper, SettingsButton } from '../../
 import { moderateScale } from 'react-native-size-matters'
 import { getFontSize } from '../../theme/fonts'
 import { useTheme } from '../../context/ThemeContext'
+import { useAuth } from '../../context/AuthContext'
 import { colors } from '../../theme/colors'
 
 
 const SettingsScreen = () => {
     const { isDarkMode, theme, toggleTheme, isSystemTheme, systemTheme } = useTheme();
+    const { logout } = useAuth();
     const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
     return (
@@ -83,7 +85,10 @@ const SettingsScreen = () => {
                 type="info"
                 isDarkMode={isDarkMode}
                 onCancel={() => setLogoutModalVisible(false)}
-                onConfirm={() => { }}
+                onConfirm={() => {
+                    setLogoutModalVisible(false);
+                    logout();
+                }}
             />
         </ScreenWrapper>
     )
