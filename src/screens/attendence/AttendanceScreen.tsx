@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, FlatList, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useEffect, useState, useCallback } from 'react';
+import { StyleSheet, Text, View, FlatList, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { moderateScale, verticalScale } from 'react-native-size-matters';
 import { useTheme } from '../../context/ThemeContext';
 import { getFontSize } from '../../theme/fonts';
@@ -10,7 +10,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '../../theme/colors';
 import { ScreenWrapper } from '../../components';
 
-const COURSE_STORAGE_KEY = '@StudentHub:selectedCourse';
 
 const AttendanceScreen: React.FC = () => {
   const { theme } = useTheme();
@@ -20,23 +19,31 @@ const AttendanceScreen: React.FC = () => {
     setSelectedDate,
     markAttendance,
     getDateAttendance,
-    loadAttendance
+    loadAttendance,
+    attendanceHistory,
+    loading: attendanceLoading
   } = useAttendanceStore();
 
   const [attendanceData, setAttendanceData] = useState<Record<string, boolean>>({});
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     fetchStudents();
-    loadAttendance();
+    loadAttendance().then(() => setIsReady(true));
   }, []);
 
-  useEffect(() => {
+  const updateAttendanceData = useCallback(() => {
     setAttendanceData(getDateAttendance(selectedDate));
   }, [selectedDate, getDateAttendance]);
 
+  useEffect(() => {
+    if (isReady) {
+      updateAttendanceData();
+    }
+  }, [isReady, updateAttendanceData, attendanceHistory]);
+
   const handleMarkAttendance = async (studentId: string, present: boolean) => {
     await markAttendance(studentId, selectedDate, present);
-    setAttendanceData(prev => ({ ...prev, [studentId]: present }));
   };
 
   const getAttendanceRate = (student: Student): number => {
@@ -53,7 +60,7 @@ const AttendanceScreen: React.FC = () => {
   };
 
   const getWeeklyData = () => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const today = new Date();
     return days.map((day, i) => {
       const date = new Date(today);
@@ -110,6 +117,18 @@ const AttendanceScreen: React.FC = () => {
 
   const stats = getCourseAttendanceStats();
   const weeklyData = getWeeklyData();
+  const today = new Date().toISOString().split('T')[0];
+  const isToday = selectedDate === today;
+
+  if (!isReady || attendanceLoading) {
+    return (
+      <ScreenWrapper>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.primary} />
+        </View>
+      </ScreenWrapper>
+    );
+  }
 
   return (
     <ScreenWrapper>
@@ -135,7 +154,7 @@ const AttendanceScreen: React.FC = () => {
         </View>
 
         <View style={[styles.statsCard, { backgroundColor: theme.card }]}>
-          <Text style={[styles.statsTitle, { color: theme.textPrimary }]}>Today's Summary</Text>
+          <Text style={[styles.statsTitle, { color: theme.textPrimary }]}>{isToday ? "Today's Summary" : `Summary: ${selectedDate}`}</Text>
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: colors.success500 }]}>{stats.present}</Text>
@@ -338,5 +357,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.gray300,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { ScreenWrapper, SearchInput, StudentCard } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
@@ -32,14 +32,25 @@ const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => 
     fetchStudents();
   }, [fetchStudents]);
 
-  const renderStudentCard = ({ item }: { item: Student }) => {
+  const renderStudentCard = useCallback(({index, item }: {index: number, item: Student }) => {
     const attendance = calculateAttendance(item);
     const course = courses.find(c => c.id === item.courseId);
 
     return (
-      <StudentCard attendance={attendance} course={course} item={item} />
+      <StudentCard attendance={attendance} course={course} item={item} index={index} />
     );
-  };
+  }, [courses]);
+
+  const renderEmptyComponent = () => {
+    return (
+      <View style={styles.emptyContainer}>
+        <Ionicons name="people-outline" size={moderateScale(60)} color={theme.textSecondary} />
+        <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+          No students found
+        </Text>
+      </View>
+    )
+  }
 
   return (
     <ScreenWrapper>
@@ -61,7 +72,7 @@ const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => 
           <TouchableOpacity
             style={[
               styles.filterChip,
-              { backgroundColor: !selectedCourse ? theme.primary : theme.card, borderColor: !selectedCourse ? theme.primary : theme.border },
+              { backgroundColor: !selectedCourse ? theme.primary : theme.card, borderColor: !selectedCourse ? theme.primary : theme.border, marginLeft: 0 },
             ]}
             onPress={() => setSelectedCourse(null)}
           >
@@ -99,14 +110,7 @@ const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => 
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="people-outline" size={moderateScale(60)} color={theme.textSecondary} />
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                No students found
-              </Text>
-            </View>
-          }
+          ListEmptyComponent={renderEmptyComponent}
         />
       )}
     </ScreenWrapper>
@@ -141,15 +145,13 @@ const styles = StyleSheet.create({
   filterContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: moderateScale(8),
-    paddingRight: moderateScale(8),
   },
   filterChip: {
     paddingHorizontal: moderateScale(14),
     paddingVertical: verticalScale(8),
     borderRadius: moderateScale(20),
     borderWidth: 1,
-    marginRight: moderateScale(8)
+    marginLeft: moderateScale(8)
   },
   filterChipText: {
     fontSize: getFontSize(13),

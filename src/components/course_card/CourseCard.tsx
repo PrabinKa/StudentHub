@@ -5,6 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { getFontSize } from '../../theme/fonts';
 import { Course } from '../../data/courses';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 
 interface CourseCardProps {
   course: Course & { studentCount: number };
@@ -15,36 +16,40 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onPress }) => {
   const { theme } = useTheme();
 
   return (
-    <TouchableOpacity
-      style={[styles.card, { backgroundColor: theme.card }]}
-      onPress={onPress}
-      activeOpacity={0.8}
+    <Animated.View
+      layout={LinearTransition}
     >
-      <View style={[styles.iconContainer, { backgroundColor: theme.primary }]}>
-        <Ionicons name="book" size={moderateScale(24)} color="#FFFFFF" />
-      </View>
-      <View style={styles.cardContent}>
-        <Text style={[styles.courseName, { color: theme.textPrimary }]}>{course.name}</Text>
-        <Text style={[styles.instructor, { color: theme.textSecondary }]}>
-          {course.instructor}
-        </Text>
-        <View style={styles.statsContainer}>
-          <View style={[styles.statBadge, { backgroundColor: theme.background }]}>
-            <Ionicons name="people" size={moderateScale(14)} color={theme.primary} />
-            <Text style={[styles.statText, { color: theme.textSecondary }]}>
-              {course.studentCount} student{course.studentCount === 1 ? '' : 's'}
-            </Text>
-          </View>
-          <View style={[styles.statBadge, { backgroundColor: theme.background }]}>
-            <Ionicons name="code-slash" size={moderateScale(14)} color={theme.primary} />
-            <Text style={[styles.statText, { color: theme.textSecondary }]}>
-              {course.code}
-            </Text>
+      <TouchableOpacity
+        style={[styles.card, { backgroundColor: theme.card }]}
+        onPress={onPress}
+        activeOpacity={0.8}
+      >
+        <View style={[styles.iconContainer, { backgroundColor: theme.primary }]}>
+          <Ionicons name="book" size={moderateScale(24)} color="#FFFFFF" />
+        </View>
+        <View style={styles.cardContent}>
+          <Text style={[styles.courseName, { color: theme.textPrimary }]}>{course.name}</Text>
+          <Text style={[styles.instructor, { color: theme.textSecondary }]}>
+            {course.instructor}
+          </Text>
+          <View style={styles.statsContainer}>
+            <View style={[styles.statBadge, { backgroundColor: theme.background }]}>
+              <Ionicons name="people" size={moderateScale(14)} color={theme.primary} />
+              <Text style={[styles.statText, { color: theme.textSecondary }]}>
+                {course.studentCount} student{course.studentCount === 1 ? '' : 's'}
+              </Text>
+            </View>
+            <View style={[styles.statBadge, { backgroundColor: theme.background }]}>
+              <Ionicons name="code-slash" size={moderateScale(14)} color={theme.primary} />
+              <Text style={[styles.statText, { color: theme.textSecondary }]}>
+                {course.code}
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
-      <Ionicons name="chevron-forward" size={moderateScale(20)} color={theme.textSecondary} />
-    </TouchableOpacity>
+        <Ionicons name="chevron-forward" size={moderateScale(20)} color={theme.textSecondary} />
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 

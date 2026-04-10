@@ -9,53 +9,59 @@ import { Student } from '../../data/students';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainStackParamList } from '../../navigation/types';
 import { useNavigation } from '@react-navigation/native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 
 interface StudentCardProps {
     attendance: number;
     course: Course;
     item: Student;
+    index?: number;
 }
 
 type StudentCardNavigationProp =
     NativeStackNavigationProp<MainStackParamList>;
 
 export const StudentCard: React.FC<StudentCardProps> = ({
-    attendance, course, item
+    attendance, course, item, index
 }) => {
     const { theme } = useTheme();
     const navigation = useNavigation<StudentCardNavigationProp>();
 
     return (
-        <TouchableOpacity
-            style={[styles.card, { backgroundColor: theme.card }]}
-            onPress={() => navigation?.navigate('StudentDetail', { studentId: item.id })}
-            activeOpacity={0.8}
+        <Animated.View
+            layout={LinearTransition}
         >
-            <View style={[styles.avatarContainer, { backgroundColor: theme.primary }]}>
-                <Text style={styles.avatarText}>
-                    {item.name.split(' ').map(n => n[0]).join('').toUpperCase()}
-                </Text>
-            </View>
-            <View style={styles.cardContent}>
-                <Text style={[styles.studentName, { color: theme.textPrimary }]}>{item.name}</Text>
-                <Text style={[styles.courseName, { color: theme.textSecondary }]}>
-                    {course?.name || 'No course'}
-                </Text>
-                <View style={styles.attendanceContainer}>
-                    <View style={[styles.attendanceBadge, { backgroundColor: theme.background }]}>
-                        <Ionicons
-                            name={attendance >= 75 ? 'checkmark-circle' : attendance >= 50 ? 'alert-circle' : 'close-circle'}
-                            size={moderateScale(14)}
-                            color={attendance >= 75 ? theme.success : attendance >= 50 ? theme.warning : theme.error}
-                        />
-                        <Text style={[styles.attendanceText, { color: theme.textSecondary }]}>
-                            {attendance}% Attendance
-                        </Text>
+            <TouchableOpacity
+                style={[styles.card, { backgroundColor: theme.card }]}
+                onPress={() => navigation?.navigate('StudentDetail', { studentId: item.id })}
+                activeOpacity={0.8}
+            >
+                <View style={[styles.avatarContainer, { backgroundColor: theme.primary }]}>
+                    <Text style={styles.avatarText}>
+                        {item.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                    </Text>
+                </View>
+                <View style={styles.cardContent}>
+                    <Text style={[styles.studentName, { color: theme.textPrimary }]}>{item.name}</Text>
+                    <Text style={[styles.courseName, { color: theme.textSecondary }]}>
+                        {course?.name || 'No course'}
+                    </Text>
+                    <View style={styles.attendanceContainer}>
+                        <View style={[styles.attendanceBadge, { backgroundColor: theme.background }]}>
+                            <Ionicons
+                                name={attendance >= 75 ? 'checkmark-circle' : attendance >= 50 ? 'alert-circle' : 'close-circle'}
+                                size={moderateScale(14)}
+                                color={attendance >= 75 ? theme.success : attendance >= 50 ? theme.warning : theme.error}
+                            />
+                            <Text style={[styles.attendanceText, { color: theme.textSecondary }]}>
+                                {attendance}% Attendance
+                            </Text>
+                        </View>
                     </View>
                 </View>
-            </View>
-            <Ionicons name="chevron-forward" size={moderateScale(20)} color={theme.textSecondary} />
-        </TouchableOpacity>
+                <Ionicons name="chevron-forward" size={moderateScale(20)} color={theme.textSecondary} />
+            </TouchableOpacity>
+        </Animated.View>
     )
 }
 

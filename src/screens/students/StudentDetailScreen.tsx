@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, Alert, Keyboard, KeyboardEvent, KeyboardAvoidingView, Platform } from 'react-native';
-import { ScreenWrapper } from '../../components';
+import { AppModal, ScreenWrapper } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
 import { useStudentStore } from '../../store/useStudentStore';
 import { moderateScale, verticalScale } from 'react-native-size-matters';
@@ -14,8 +14,10 @@ interface StudentDetailScreenProps {
   route?: { params?: { studentId: string } };
 }
 
+type ModalType = 'error' | 'success' | 'info';
+
 const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
-  const { theme } = useTheme();
+  const { theme, isDarkMode } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
   const { updateNotes } = useStudentStore();
   const studentId = route?.params?.studentId;
@@ -26,6 +28,9 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [isSavedModalVisible, setIsSavedModalVisible] = useState(false);
+  const [modalType, setModalType] = useState<ModalType>("success");
+  const [modalMessage, setModalMessage] = useState<string>('');
 
   useEffect(() => {
     const loadStudent = async () => {
@@ -76,10 +81,14 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
     try {
       await updateNotes(student.id, notes);
       setIsEditingNotes(false);
-      Alert.alert('Success', 'Notes saved successfully');
+      setIsSavedModalVisible(true);
+      setModalType("success");
+      setModalMessage('Notes saved successfully')
     } catch (err) {
       console.log(err);
-      Alert.alert('Error', 'Failed to save notes');
+      setIsSavedModalVisible(true);
+      setModalType("error")
+      setModalMessage('Failed to save notes')
     } finally {
       setIsSaving(false);
     }
@@ -201,6 +210,17 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <AppModal
+        isVisible={isSavedModalVisible}
+        message={modalMessage}
+        type={modalType}
+        isDarkMode={isDarkMode}
+        onConfirm={() => {
+          setIsSavedModalVisible(false);
+          setModalType("success");
+          setModalMessage('');
+        }}
+      />
     </View>
   );
 };
