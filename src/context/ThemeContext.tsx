@@ -9,6 +9,9 @@ import React, {
 } from 'react';
 import { lightTheme, darkTheme } from '../theme/theme';
 import { useColorScheme } from 'react-native';
+import { storeData, getData } from '../utils/storage';
+
+const THEME_KEY = 'theme';
 
 export interface Theme {
   mode: string;
@@ -32,6 +35,7 @@ interface ThemeContextType {
   toggleTheme: (isDark: boolean) => void;
   isSystemTheme: boolean;
   systemTheme: () => void;
+  isLoaded: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -41,11 +45,30 @@ interface ThemeProviderProps {
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const colorScheme = useColorScheme();
-  const [isDarkMode, setIsDarkMode] = useState(true);
-  const [isSystemTheme, setIsSystemTheme] = useState(false);
+  const systemColorScheme = useColorScheme();
+  const [isDarkMode, setIsDarkMode] = useState(() => systemColorScheme === 'light' ? false : true);
+  const [isSystemTheme, setIsSystemTheme] = useState(true);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const theme: Theme = isDarkMode ? darkTheme : lightTheme;
+
+  useEffect(() => {
+    const loadTheme = async () => {
+      const stored = await getData<{ isDarkMode: boolean; isSystemTheme: boolean }>(THEME_KEY);
+      if (stored) {
+        setIsDarkMode(stored.isDarkMode);
+        setIsSystemTheme(stored.isSystemTheme);
+      }
+      setIsLoaded(true);
+    };
+    loadTheme();
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded) {
+      storeData(THEME_KEY, { isDarkMode, isSystemTheme });
+    }
+  }, [isDarkMode, isSystemTheme, isLoaded]);
 
   const toggleTheme = useCallback((isDark: boolean) => {
     setIsDarkMode(isDark);
@@ -53,18 +76,17 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (colorScheme) {
-      setIsSystemTheme(true);
-      if (colorScheme === 'dark') {
+    if (isSystemTheme && systemColorScheme) {
+      if (systemColorScheme === 'dark') {
         setIsDarkMode(true);
       } else {
         setIsDarkMode(false);
       }
     }
-  }, [colorScheme]);
+  }, [systemColorScheme, isSystemTheme]);
 
   const systemTheme = useCallback(() => {
-    if (colorScheme === 'dark') {
+    if (systemColorScheme === 'dark') {
       setIsDarkMode(true);
     } else {
       setIsDarkMode(false);
@@ -80,8 +102,9 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       toggleTheme,
       isSystemTheme,
       systemTheme,
+      isLoaded,
     }),
-    [theme, isDarkMode, toggleTheme, isSystemTheme, systemTheme],
+    [theme, isDarkMode, toggleTheme, isSystemTheme, systemTheme, isLoaded],
   );
 
   return (

@@ -2,17 +2,16 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { navigationRef } from '../../utils/navigationRef';
-import { useTheme } from '../../context/ThemeContext';
 import { getFontSize } from '../../theme/fonts';
 import { moderateScale } from 'react-native-size-matters';
 import { getData } from '../../utils/storage';
+import { colors } from '../../theme/colors';
 
 interface SplashScreenProps {
     navigation: any;
 }
 
 const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
-    const { theme } = useTheme();
 
     useEffect(() => {
         const checkAuth = async () => {
@@ -39,16 +38,20 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
             }
         };
 
-        checkAuth();
+        const timer = setTimeout(() => {
+            checkAuth();
+        }, 2000);
+
+        return () => clearTimeout(timer);
     }, [navigation]);
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.blue600 }]}>
             <View style={styles.content}>
-                <Text style={[styles.title, { color: theme.textPrimary }]}>Student Hub</Text>
+                <Text style={[styles.title, { color: colors.white }]}>Student Hub</Text>
                 <ActivityIndicator
                     size="large"
-                    color={theme.textPrimary}
+                    color={colors.white}
                     style={styles.loader}
                 />
             </View>
