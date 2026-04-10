@@ -3,13 +3,15 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BottomTabNavigator from '../botom_nav/BottomTabNavigator';
 import StudentDetailScreen from '../../screens/students/StudentDetailScreen';
 import { useTheme } from '../../context/ThemeContext';
+import { MainStackParamList } from '../types';
 
-const Stack = createNativeStackNavigator();
+const Stack = createNativeStackNavigator<MainStackParamList>();
 
 const MainStackNavigator = () => {
   const { theme } = useTheme();
   return (
     <Stack.Navigator
+      id='MainStack'
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',

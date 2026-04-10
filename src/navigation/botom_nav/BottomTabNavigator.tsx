@@ -11,14 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { IconName } from '../../types/icon';
 import { useTheme } from '../../context/ThemeContext';
 import { verticalScale } from 'react-native-size-matters';
-
-type TabParamList = {
-    StudentList: undefined;
-    AttendenceModule: undefined;
-    CourseList: undefined;
-    Notes: undefined;
-};
-
+import { TabParamList } from '../types';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -29,6 +22,7 @@ const BottomTabNavigator = () => {
 
     return (
         <Tab.Navigator
+            id='BottomTabNav'
             screenOptions={({
                 route,
             }: {

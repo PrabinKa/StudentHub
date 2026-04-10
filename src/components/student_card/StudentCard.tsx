@@ -6,18 +6,24 @@ import { useTheme } from '../../context/ThemeContext';
 import { getFontSize } from '../../theme/fonts';
 import { Course } from '../../data/courses';
 import { Student } from '../../data/students';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { MainStackParamList } from '../../navigation/types';
+import { useNavigation } from '@react-navigation/native';
 
 interface StudentCardProps {
     attendance: number;
     course: Course;
     item: Student;
-    navigation: any;
 }
 
+type StudentCardNavigationProp =
+    NativeStackNavigationProp<MainStackParamList>;
+
 export const StudentCard: React.FC<StudentCardProps> = ({
-    attendance, course, item, navigation
+    attendance, course, item
 }) => {
     const { theme } = useTheme();
+    const navigation = useNavigation<StudentCardNavigationProp>();
 
     return (
         <TouchableOpacity

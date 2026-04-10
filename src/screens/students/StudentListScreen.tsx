@@ -8,9 +8,10 @@ import { getFontSize } from '../../theme/fonts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Student } from '../../data/students';
 import { calculateAttendance } from '../../utils/calculateAttendance';
+import { TabNavigationProp } from '../../navigation/types';
 
 interface StudentListScreenProps {
-  navigation?: any;
+  navigation?: TabNavigationProp;
 }
 
 const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => {
@@ -36,7 +37,7 @@ const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => 
     const course = courses.find(c => c.id === item.courseId);
 
     return (
-      <StudentCard attendance={attendance} course={course} item={item} navigation={navigation} />
+      <StudentCard attendance={attendance} course={course} item={item} />
     );
   };
 
