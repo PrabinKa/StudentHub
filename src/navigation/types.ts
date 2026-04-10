@@ -4,9 +4,9 @@ export type AuthStackParamList = {
 
 export type TabParamList = {
   StudentList: undefined;
-  AttendenceModule: undefined;
+  AttendanceModule: undefined;
   CourseList: undefined;
-  Notes: undefined;
+  Settings: undefined;
 };
 
 export type MainStackParamList = {

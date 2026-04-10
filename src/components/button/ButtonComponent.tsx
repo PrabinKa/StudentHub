@@ -66,7 +66,7 @@ export const ButtonComponent: React.FC<ButtonComponentProps> = ({
 
 const styles = StyleSheet.create({
   buttonContainer: {
-    height: verticalScale(56),
+    height: verticalScale(50),
     borderRadius: moderateScale(12),
     flexDirection: 'row',
     gap: moderateScale(8),

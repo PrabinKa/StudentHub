@@ -1,6 +1,14 @@
-import React, { createContext, useContext, ReactNode, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  ReactNode,
+  useMemo,
+  useEffect,
+  useCallback,
+} from 'react';
 import { lightTheme, darkTheme } from '../theme/theme';
+import { useColorScheme } from 'react-native';
 
 export interface Theme {
   mode: string;
@@ -21,6 +29,9 @@ export interface Theme {
 interface ThemeContextType {
   theme: Theme;
   isDarkMode: boolean;
+  toggleTheme: (isDark: boolean) => void;
+  isSystemTheme: boolean;
+  systemTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -30,19 +41,59 @@ interface ThemeProviderProps {
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const colorScheme = useColorScheme(); // system theme: 'light' | 'dark'
+  const colorScheme = useColorScheme();
+  const [isDarkMode, setIsDarkMode] = useState(true);
+  const [isSystemTheme, setIsSystemTheme] = useState(false);
 
-  const isDarkMode = colorScheme === 'dark';
   const theme: Theme = isDarkMode ? darkTheme : lightTheme;
 
-  const currentValue = useMemo(() => ({ theme, isDarkMode }), [theme, isDarkMode]);
+  const toggleTheme = useCallback((isDark: boolean) => {
+    setIsDarkMode(isDark);
+    setIsSystemTheme(false);
+  }, []);
 
-  return <ThemeContext.Provider value={currentValue}>{children}</ThemeContext.Provider>;
+  useEffect(() => {
+    if (colorScheme) {
+      setIsSystemTheme(true);
+      if (colorScheme === 'dark') {
+        setIsDarkMode(true);
+      } else {
+        setIsDarkMode(false);
+      }
+    }
+  }, [colorScheme]);
+
+  const systemTheme = useCallback(() => {
+    if (colorScheme === 'dark') {
+      setIsDarkMode(true);
+    } else {
+      setIsDarkMode(false);
+    }
+
+    setIsSystemTheme(true);
+  }, []);
+
+  const currentValue = useMemo(
+    () => ({
+      theme,
+      isDarkMode,
+      toggleTheme,
+      isSystemTheme,
+      systemTheme,
+    }),
+    [theme, isDarkMode, toggleTheme, isSystemTheme, systemTheme],
+  );
+
+  return (
+    <ThemeContext.Provider value={currentValue}>
+      {children}
+    </ThemeContext.Provider>
+  );
 };
 
 export const useTheme = (): ThemeContextType => {
   const context = useContext(ThemeContext);
-  if (!context) {
+  if (context === undefined) {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
   return context;

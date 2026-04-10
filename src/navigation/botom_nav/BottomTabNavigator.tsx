@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import StudentListScreen from '../../screens/students/StudentListScreen';
 import AttendenceScreen from '../../screens/attendence/AttendenceScreen';
 import CourseListScreen from '../../screens/courses/CourseListScreen';
-import NotesScreen from '../../screens/notes/NotesScreen';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { IconName } from '../../types/icon';
 import { useTheme } from '../../context/ThemeContext';
 import { verticalScale } from 'react-native-size-matters';
 import { TabParamList } from '../types';
+import SettingsScreen from '../../screens/settings/SettingsScreen';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -48,14 +48,14 @@ const BottomTabNavigator = () => {
                         case 'StudentList':
                             iconName = focused ? 'people' : 'people-outline';
                             break;
-                        case 'AttendenceModule':
+                        case 'AttendanceModule':
                             iconName = focused ? 'checkmark-done-circle' : 'checkmark-done-circle-outline';
                             break;
                         case 'CourseList':
                             iconName = focused ? 'book' : 'book-outline';
                             break;
-                        case 'Notes':
-                            iconName = focused ? 'document-text' : 'document-text-outline';
+                        case 'Settings':
+                            iconName = focused ? 'settings' : 'settings-outline';
                             break;
                     }
 
@@ -69,13 +69,13 @@ const BottomTabNavigator = () => {
             })}
         >
             <Tab.Screen name="StudentList" component={StudentListScreen} options={{ tabBarLabel: 'Students' }} />
-            <Tab.Screen name='AttendenceModule' component={AttendenceScreen} options={{ tabBarLabel: 'Attendence' }} />
+            <Tab.Screen name='AttendanceModule' component={AttendenceScreen} options={{ tabBarLabel: 'Attendance' }} />
             <Tab.Screen
                 name="CourseList"
                 component={CourseListScreen}
                 options={{ tabBarLabel: 'Courses' }}
             />
-            <Tab.Screen name="Notes" component={NotesScreen} />
+            <Tab.Screen name='Settings' component={SettingsScreen} />
         </Tab.Navigator>
     );
 };
