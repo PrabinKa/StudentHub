@@ -1,9 +1,11 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import StudentListScreen from '../../screens/students/StudentListScreen';
+import StudentDetailScreen from '../../screens/students/StudentDetailScreen';
 import AttendenceScreen from '../../screens/attendence/AttendenceScreen';
 import CourseListScreen from '../../screens/courses/CourseListScreen';
 import NotesScreen from '../../screens/notes/NotesScreen';
@@ -13,13 +15,48 @@ import { useTheme } from '../../context/ThemeContext';
 import { verticalScale } from 'react-native-size-matters';
 
 type TabParamList = {
-    StudentList: undefined;
+    StudentListTab: undefined;
     AttendenceModule: undefined;
     CourseList: undefined;
     Notes: undefined;
 };
 
+type StudentStackParamList = {
+    StudentList: undefined;
+    StudentDetail: { studentId: string };
+};
+
 const Tab = createBottomTabNavigator<TabParamList>();
+const StudentStack = createNativeStackNavigator<StudentStackParamList>();
+
+const StudentStackNavigator = () => {
+    const { theme } = useTheme();
+    return (
+        <StudentStack.Navigator
+            screenOptions={{
+                headerShown: true,
+                headerStyle: { backgroundColor: theme.background },
+                headerTintColor: theme.textPrimary,
+                headerShadowVisible: false,
+            }}
+        >
+            <StudentStack.Screen 
+                name="StudentList" 
+                component={StudentListScreen} 
+                options={{ headerShown: false }}
+            />
+            <StudentStack.Screen 
+                name="StudentDetail" 
+                component={StudentDetailScreen} 
+                options={{ 
+                    headerShown: true,
+                    title: 'Student Details',
+                    headerBackTitle: 'Back',
+                }}
+            />
+        </StudentStack.Navigator>
+    );
+};
 
 const BottomTabNavigator = () => {
     const insets = useSafeAreaInsets();
@@ -49,7 +86,7 @@ const BottomTabNavigator = () => {
                     let iconName: IconName;
 
                     switch (route.name) {
-                        case 'StudentList':
+                        case 'StudentListTab':
                             iconName = focused ? 'people' : 'people-outline';
                             break;
                         case 'AttendenceModule':
@@ -72,7 +109,7 @@ const BottomTabNavigator = () => {
                 ),
             })}
         >
-            <Tab.Screen name="StudentList" component={StudentListScreen} options={{ tabBarLabel: 'Students' }} />
+            <Tab.Screen name="StudentListTab" component={StudentStackNavigator} options={{ tabBarLabel: 'Students' }} />
             <Tab.Screen name='AttendenceModule' component={AttendenceScreen} options={{ tabBarLabel: 'Attendence' }} />
             <Tab.Screen
                 name="CourseList"
