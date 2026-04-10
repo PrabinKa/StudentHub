@@ -12,6 +12,7 @@ export type TabParamList = {
 export type MainStackParamList = {
   BottomTab: undefined;
   StudentDetail: { studentId: string };
+  CourseStudents: { courseId: string; courseName: string };
 };
 
 export type RootStackParamList = {

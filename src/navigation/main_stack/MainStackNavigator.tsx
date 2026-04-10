@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BottomTabNavigator from '../botom_nav/BottomTabNavigator';
 import StudentDetailScreen from '../../screens/students/StudentDetailScreen';
+import CourseDetailScreen from '../../screens/courses/CourseDetailScreen';
 import { useTheme } from '../../context/ThemeContext';
 import { MainStackParamList } from '../types';
 
@@ -24,6 +25,12 @@ const MainStackNavigator = () => {
       <Stack.Screen name='StudentDetail' component={StudentDetailScreen} options={{
         headerShown: true,
         title: 'Student Details',
+        headerBackTitle: 'Back',
+        headerStyle: { backgroundColor: theme.background },
+        headerTintColor: theme.textPrimary,
+      }} />
+      <Stack.Screen name='CourseStudents' component={CourseDetailScreen} options={{
+        headerShown: true,
         headerBackTitle: 'Back',
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.textPrimary,

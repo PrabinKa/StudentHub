@@ -108,3 +108,4 @@ const styles = StyleSheet.create({
         marginLeft: verticalScale(4),
     },
 })
+
