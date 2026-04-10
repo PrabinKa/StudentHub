@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, Alert, Keyboard, KeyboardEvent, KeyboardAvoidingView, Platform } from 'react-native';
 import { ScreenWrapper } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
-import { useStudentContext } from '../../store/StudentContext';
+import { useStudentStore } from '../../store/useStudentStore';
 import { moderateScale, verticalScale } from 'react-native-size-matters';
 import { getFontSize } from '../../theme/fonts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Student } from '../../data/students';
 import * as studentService from '../../services/studentService';
+import { calculateAttendance } from '../../utils/calculateAttendance';
 
 interface StudentDetailScreenProps {
   route?: { params?: { studentId: string } };
@@ -15,14 +16,16 @@ interface StudentDetailScreenProps {
 
 const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
   const { theme } = useTheme();
-  const { updateNotes } = useStudentContext();
+  const scrollRef = useRef<ScrollView>(null);
+  const { updateNotes } = useStudentStore();
   const studentId = route?.params?.studentId;
-  
+
   const [student, setStudent] = useState<Student | null>(null);
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState('');
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
     const loadStudent = async () => {
@@ -43,11 +46,29 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
     loadStudent();
   }, [studentId]);
 
-  const calculateAttendance = () => {
-    if (!student?.attendance.length) return 0;
-    const present = student.attendance.filter(a => a.present).length;
-    return Math.round((present / student.attendance.length) * 100);
-  };
+  //Scrolls screens up to make Note Textinput visible when keyboard opens
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e: KeyboardEvent) => {
+      setKeyboardHeight(e.endCoordinates.height);
+
+      requestAnimationFrame(() => {
+        scrollRef.current?.scrollTo({
+          y: 9999,
+          animated: true,
+        });
+      });
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+
 
   const handleSaveNotes = async () => {
     if (!student) return;
@@ -57,6 +78,7 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
       setIsEditingNotes(false);
       Alert.alert('Success', 'Notes saved successfully');
     } catch (err) {
+      console.log(err);
       Alert.alert('Error', 'Failed to save notes');
     } finally {
       setIsSaving(false);
@@ -83,99 +105,110 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
     );
   }
 
-  const attendance = calculateAttendance();
+  const attendance = calculateAttendance(student);
 
   return (
-    <ScreenWrapper>
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-        <View style={[styles.header, { backgroundColor: theme.card }]}>
-          <View style={[styles.avatarContainer, { backgroundColor: theme.primary }]}>
-            <Text style={styles.avatarText}>
-              {student.name.split(' ').map(n => n[0]).join('').toUpperCase()}
-            </Text>
-          </View>
-          <Text style={[styles.name, { color: theme.textPrimary }]}>{student.name}</Text>
-          {student.course && (
-            <View style={[styles.courseBadge, { backgroundColor: theme.primary + '20' }]}>
-              <Text style={[styles.courseText, { color: theme.primary }]}>{student.course.name}</Text>
+    <View style={[styles.container, { backgroundColor: theme.background }]} >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+      >
+        <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingBottom: keyboardHeight + verticalScale(20)
+          }}
+        >
+          <View style={[styles.header, { backgroundColor: theme.card }]}>
+            <View style={[styles.avatarContainer, { backgroundColor: theme.primary }]}>
+              <Text style={styles.avatarText}>
+                {student.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+              </Text>
             </View>
-          )}
-        </View>
-
-        <View style={[styles.section, { backgroundColor: theme.card }]}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Contact Information</Text>
-          <View style={styles.infoRow}>
-            <Ionicons name="mail-outline" size={moderateScale(20)} color={theme.textSecondary} />
-            <Text style={[styles.infoText, { color: theme.textSecondary }]}>{student.email}</Text>
+            <Text style={[styles.name, { color: theme.textPrimary }]}>{student.name}</Text>
+            {student.course && (
+              <View style={[styles.courseBadge, { backgroundColor: theme.primary + '20' }]}>
+                <Text style={[styles.courseText, { color: theme.primary }]}>{student.course.name}</Text>
+              </View>
+            )}
           </View>
-          <View style={styles.infoRow}>
-            <Ionicons name="call-outline" size={moderateScale(20)} color={theme.textSecondary} />
-            <Text style={[styles.infoText, { color: theme.textSecondary }]}>{student.phone}</Text>
-          </View>
-        </View>
 
-        <View style={[styles.section, { backgroundColor: theme.card }]}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Attendance</Text>
-          <View style={styles.attendanceContainer}>
-            <Text style={[styles.attendancePercentage, { color: attendance >= 75 ? theme.success : attendance >= 50 ? theme.warning : theme.error }]}>
-              {attendance}%
-            </Text>
-            <View style={styles.attendanceBar}>
-              <View style={[styles.attendanceFill, { width: `${attendance}%`, backgroundColor: attendance >= 75 ? theme.success : attendance >= 50 ? theme.warning : theme.error }]} />
+          <View style={[styles.section, { backgroundColor: theme.card }]}>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Contact Information</Text>
+            <View style={styles.infoRow}>
+              <Ionicons name="mail-outline" size={moderateScale(20)} color={theme.textSecondary} />
+              <Text style={[styles.infoText, { color: theme.textSecondary }]}>{student.email}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Ionicons name="call-outline" size={moderateScale(20)} color={theme.textSecondary} />
+              <Text style={[styles.infoText, { color: theme.textSecondary }]}>{student.phone}</Text>
             </View>
           </View>
-          <Text style={[styles.attendanceLabel, { color: theme.textSecondary }]}>
-            {student.attendance.filter(a => a.present).length} of {student.attendance.length} classes
-          </Text>
-        </View>
 
-        <View style={[styles.section, { backgroundColor: theme.card }]}>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Attendance History</Text>
-          {student.attendance.map((record, index) => (
-            <View key={index} style={styles.historyRow}>
-              <Text style={[styles.historyDate, { color: theme.textSecondary }]}>{record.date}</Text>
-              <View style={[styles.historyStatus, { backgroundColor: record.present ? theme.success + '20' : theme.error + '20' }]}>
-                <Text style={[styles.historyStatusText, { color: record.present ? theme.success : theme.error }]}>
-                  {record.present ? 'Present' : 'Absent'}
-                </Text>
+          <View style={[styles.section, { backgroundColor: theme.card }]}>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Attendance</Text>
+            <View style={styles.attendanceContainer}>
+              <Text style={[styles.attendancePercentage, { color: attendance >= 75 ? theme.success : attendance >= 50 ? theme.warning : theme.error }]}>
+                {attendance}%
+              </Text>
+              <View style={styles.attendanceBar}>
+                <View style={[styles.attendanceFill, { width: `${attendance}%`, backgroundColor: attendance >= 75 ? theme.success : attendance >= 50 ? theme.warning : theme.error }]} />
               </View>
             </View>
-          ))}
-        </View>
-
-        <View style={[styles.section, { backgroundColor: theme.card }]}>
-          <View style={styles.notesHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Notes</Text>
-            <TouchableOpacity onPress={() => isEditingNotes ? handleSaveNotes() : setIsEditingNotes(true)}>
-              <Text style={[styles.editButton, { color: theme.primary }]}>
-                {isEditingNotes ? (isSaving ? 'Saving...' : 'Save') : 'Edit'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-          {isEditingNotes ? (
-            <TextInput
-              style={[styles.notesInput, { backgroundColor: theme.background, color: theme.textPrimary, borderColor: theme.border }]}
-              multiline
-              numberOfLines={4}
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Add notes about this student..."
-              placeholderTextColor={theme.textSecondary}
-            />
-          ) : (
-            <Text style={[styles.notesText, { color: theme.textSecondary }]}>
-              {notes || 'No notes added'}
+            <Text style={[styles.attendanceLabel, { color: theme.textSecondary }]}>
+              {student.attendance.filter(a => a.present).length} of {student.attendance.length} classes
             </Text>
-          )}
-        </View>
-      </ScrollView>
-    </ScreenWrapper>
+          </View>
+
+          <View style={[styles.section, { backgroundColor: theme.card }]}>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Attendance History</Text>
+            {student.attendance.map((record, index) => (
+              <View key={index} style={styles.historyRow}>
+                <Text style={[styles.historyDate, { color: theme.textSecondary }]}>{record.date}</Text>
+                <View style={[styles.historyStatus, { backgroundColor: record.present ? theme.success + '20' : theme.error + '20' }]}>
+                  <Text style={[styles.historyStatusText, { color: record.present ? theme.success : theme.error }]}>
+                    {record.present ? 'Present' : 'Absent'}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          <View style={[styles.section, { backgroundColor: theme.card }]}>
+            <View style={styles.notesHeader}>
+              <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Notes</Text>
+              <TouchableOpacity onPress={() => isEditingNotes ? handleSaveNotes() : setIsEditingNotes(true)}>
+                <Text style={[styles.editButton, { color: theme.primary }]}>
+                  {isEditingNotes ? (isSaving ? 'Saving...' : 'Save') : 'Edit'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {isEditingNotes ? (
+              <TextInput
+                style={[styles.notesInput, { backgroundColor: theme.background, color: theme.textPrimary, borderColor: theme.border }]}
+                multiline
+                numberOfLines={4}
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="Add notes about this student..."
+                placeholderTextColor={theme.textSecondary}
+              />
+            ) : (
+              <Text style={[styles.notesText, { color: theme.textSecondary }]}>
+                {notes || 'No notes added'}
+              </Text>
+            )}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    paddingHorizontal: moderateScale(15),
   },
   loadingContainer: {
     flex: 1,
@@ -189,7 +222,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: moderateScale(20),
     borderRadius: moderateScale(16),
-    marginBottom: moderateScale(16),
+    marginVertical: moderateScale(16),
+
   },
   avatarContainer: {
     width: moderateScale(80),

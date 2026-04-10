@@ -2,3 +2,4 @@ export { InputField } from './input/InputField';
 export { ButtonComponent } from './button/ButtonComponent';
 export { ScreenWrapper } from './wrapper/ScreenWrapper';
 export { SearchInput } from './input/SearchInput';
+export { StudentCard } from './student_card/StudentCard';

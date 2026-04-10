@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
-import { ScreenWrapper, SearchInput } from '../../components';
+import { ScreenWrapper, SearchInput, StudentCard } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
-import { useStudentContext } from '../../store/StudentContext';
+import { useStudentStore } from '../../store/useStudentStore';
 import { moderateScale, verticalScale } from 'react-native-size-matters';
 import { getFontSize } from '../../theme/fonts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Student } from '../../data/students';
+import { calculateAttendance } from '../../utils/calculateAttendance';
 
 interface StudentListScreenProps {
   navigation?: any;
@@ -15,69 +16,29 @@ interface StudentListScreenProps {
 const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => {
   const { theme } = useTheme();
   const {
-    filteredStudents,
+    fetchStudents,
+    getFilteredStudents,
     courses,
     loading,
     searchQuery,
     selectedCourse,
     setSearchQuery,
     setSelectedCourse,
-  } = useStudentContext();
+  } = useStudentStore();
+  const filteredStudents = getFilteredStudents();
 
-  const calculateAttendance = (student: Student) => {
-    if (!student.attendance.length) return 0;
-    const present = student.attendance.filter(a => a.present).length;
-    return Math.round((present / student.attendance.length) * 100);
-  };
+  useEffect(() => {
+    fetchStudents();
+  }, [fetchStudents]);
 
   const renderStudentCard = ({ item }: { item: Student }) => {
     const attendance = calculateAttendance(item);
     const course = courses.find(c => c.id === item.courseId);
 
     return (
-      <TouchableOpacity
-        style={[styles.card, { backgroundColor: theme.card }]}
-        onPress={() => navigation?.navigate('StudentDetail', { studentId: item.id })}
-        activeOpacity={0.8}
-      >
-        <View style={[styles.avatarContainer, { backgroundColor: theme.primary }]}>
-          <Text style={styles.avatarText}>
-            {item.name.split(' ').map(n => n[0]).join('').toUpperCase()}
-          </Text>
-        </View>
-        <View style={styles.cardContent}>
-          <Text style={[styles.studentName, { color: theme.textPrimary }]}>{item.name}</Text>
-          <Text style={[styles.courseName, { color: theme.textSecondary }]}>
-            {course?.name || 'No course'}
-          </Text>
-          <View style={styles.attendanceContainer}>
-            <View style={[styles.attendanceBadge, { backgroundColor: theme.background }]}>
-              <Ionicons
-                name={attendance >= 75 ? 'checkmark-circle' : attendance >= 50 ? 'alert-circle' : 'close-circle'}
-                size={moderateScale(14)}
-                color={attendance >= 75 ? theme.success : attendance >= 50 ? theme.warning : theme.error}
-              />
-              <Text style={[styles.attendanceText, { color: theme.textSecondary }]}>
-                {attendance}% Attendance
-              </Text>
-            </View>
-          </View>
-        </View>
-        <Ionicons name="chevron-forward" size={moderateScale(20)} color={theme.textSecondary} />
-      </TouchableOpacity>
+      <StudentCard attendance={attendance} course={course} item={item} navigation={navigation} />
     );
   };
-
-  if (loading) {
-    return (
-      <ScreenWrapper>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.primary} />
-          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading students...</Text>
-        </View>
-      </ScreenWrapper>
-    );
-  }
 
   return (
     <ScreenWrapper>
@@ -91,6 +52,7 @@ const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => 
       {/* Student search input field */}
       <SearchInput searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
 
+      {/* Filter students by course */}
       <View style={styles.filterWrapper}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
 
@@ -123,21 +85,29 @@ const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => 
         </ScrollView>
       </View>
 
-      <FlatList
-        data={filteredStudents}
-        renderItem={renderStudentCard}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContainer}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="people-outline" size={moderateScale(60)} color={theme.textSecondary} />
-            <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-              No students found
-            </Text>
-          </View>
-        }
-      />
+      {/* Student List */}
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading students...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredStudents}
+          renderItem={renderStudentCard}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.listContainer}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="people-outline" size={moderateScale(60)} color={theme.textSecondary} />
+              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+                No students found
+              </Text>
+            </View>
+          }
+        />
+      )}
     </ScreenWrapper>
   );
 };
@@ -186,53 +156,6 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     paddingBottom: moderateScale(20),
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: moderateScale(16),
-    borderRadius: moderateScale(16),
-    marginBottom: moderateScale(12),
-  },
-  avatarContainer: {
-    width: moderateScale(50),
-    height: moderateScale(50),
-    borderRadius: moderateScale(25),
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: getFontSize(18),
-    fontWeight: '700',
-  },
-  cardContent: {
-    flex: 1,
-    marginLeft: moderateScale(14),
-    marginRight: moderateScale(8),
-  },
-  studentName: {
-    fontSize: getFontSize(16),
-    fontWeight: '700',
-    marginBottom: verticalScale(2),
-  },
-  courseName: {
-    fontSize: getFontSize(13),
-    marginBottom: verticalScale(6),
-  },
-  attendanceContainer: {
-    flexDirection: 'row',
-  },
-  attendanceBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: moderateScale(10),
-    paddingVertical: verticalScale(4),
-    borderRadius: moderateScale(12),
-  },
-  attendanceText: {
-    fontSize: getFontSize(12),
-    marginLeft: verticalScale(4),
   },
   emptyContainer: {
     alignItems: 'center',
