@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, Alert, Keyboard, KeyboardEvent, KeyboardAvoidingView, Platform } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, Keyboard, KeyboardEvent, KeyboardAvoidingView, Platform } from 'react-native';
 import { AppModal, ScreenWrapper } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
 import { useStudentStore } from '../../store/useStudentStore';

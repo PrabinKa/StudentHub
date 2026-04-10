@@ -1,8 +1,6 @@
 import { Course } from '../data/courses';
 import { Student } from '../data/students';
-import { storeData, getData } from '../utils/storage';
 
-const COURSES_KEY = 'courses';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -12,13 +10,6 @@ export const getCourses = async (): Promise<Course[]> => {
   await delay(getRandomDelay());
   const { courses } = await import('../data/courses');
   return courses;
-};
-
-export const getCourseById = async (id: string): Promise<Course | null> => {
-  await delay(getRandomDelay());
-  const { courses } = await import('../data/courses');
-  const course = courses.find(c => c.id === id);
-  return course || null;
 };
 
 export const getStudentsByCourse = async (courseId: string): Promise<Student[]> => {
