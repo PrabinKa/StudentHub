@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, Keyboard, KeyboardEvent, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { AppModal, ScreenWrapper } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
 import { useStudentStore } from '../../store/useStudentStore';
@@ -9,16 +9,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Student } from '../../data/students';
 import * as studentService from '../../services/studentService';
 import { calculateAttendance } from '../../utils/calculateAttendance';
+import { useKeyboardScroll } from '../../hooks/useKeyboardScroll';
 
 interface StudentDetailScreenProps {
   route?: { params?: { studentId: string } };
 }
 
 type ModalType = 'error' | 'success' | 'info';
+type ModalState = { visible: boolean; type: ModalType; message: string };
 
 const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
   const { theme, isDarkMode } = useTheme();
-  const scrollRef = useRef<ScrollView>(null);
+  const { scrollRef, keyboardHeight } = useKeyboardScroll();
   const { updateNotes } = useStudentStore();
   const studentId = route?.params?.studentId;
 
@@ -27,10 +29,9 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
   const [notes, setNotes] = useState('');
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const [isSavedModalVisible, setIsSavedModalVisible] = useState(false);
-  const [modalType, setModalType] = useState<ModalType>("success");
-  const [modalMessage, setModalMessage] = useState<string>('');
+
+  const MODAL_HIDDEN: ModalState = { visible: false, type: 'success', message: '' };
+  const [modal, setModal] = useState<ModalState>(MODAL_HIDDEN);
 
   useEffect(() => {
     const loadStudent = async () => {
@@ -51,28 +52,6 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
     loadStudent();
   }, [studentId]);
 
-  //Scrolls screens up to make Note Textinput visible when keyboard opens
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', (e: KeyboardEvent) => {
-      setKeyboardHeight(e.endCoordinates.height);
-
-      requestAnimationFrame(() => {
-        scrollRef.current?.scrollTo({
-          y: 9999,
-          animated: true,
-        });
-      });
-    });
-    const hide = Keyboard.addListener('keyboardDidHide', () => {
-      setKeyboardHeight(0);
-    });
-
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-
 
 
   const handleSaveNotes = async () => {
@@ -81,14 +60,10 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
     try {
       await updateNotes(student.id, notes);
       setIsEditingNotes(false);
-      setIsSavedModalVisible(true);
-      setModalType("success");
-      setModalMessage('Notes saved successfully')
+      setModal({ visible: true, type: 'success', message: 'Notes saved successfully' });
     } catch (err) {
       console.log(err);
-      setIsSavedModalVisible(true);
-      setModalType("error")
-      setModalMessage('Failed to save notes')
+      setModal({ visible: true, type: 'error', message: 'Failed to save notes' });
     } finally {
       setIsSaving(false);
     }
@@ -98,6 +73,7 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
     return (
       <ScreenWrapper>
         <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+          <ActivityIndicator size="large" color={theme.primary} />
           <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading...</Text>
         </View>
       </ScreenWrapper>
@@ -211,14 +187,12 @@ const StudentDetailScreen: React.FC<StudentDetailScreenProps> = ({ route }) => {
         </ScrollView>
       </KeyboardAvoidingView>
       <AppModal
-        isVisible={isSavedModalVisible}
-        message={modalMessage}
-        type={modalType}
+        isVisible={modal.visible}
+        message={modal.message}
+        type={modal.type}
         isDarkMode={isDarkMode}
         onConfirm={() => {
-          setIsSavedModalVisible(false);
-          setModalType("success");
-          setModalMessage('');
+          setModal(MODAL_HIDDEN);
         }}
       />
     </View>

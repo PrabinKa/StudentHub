@@ -7,6 +7,7 @@ interface StudentState {
   students: Student[];
   courses: Course[];
   loading: boolean;
+  coursesLoading: boolean;
   error: string | null;
   searchQuery: string;
   selectedCourse: string | null;
@@ -21,18 +22,19 @@ export const useStudentStore = create<StudentState>((set, get) => ({
   students: [],
   courses: [],
   loading: true,
+  coursesLoading: true,
   error: null,
   searchQuery: '',
   selectedCourse: null,
 
   fetchStudents: async () => {
     try {
-      set({ loading: true, error: null });
+      set({ loading: true, coursesLoading: true, error: null });
       const [studentsData, coursesData] = await Promise.all([
         studentService.getAllStudents(),
         studentService.getCourses(),
       ]);
-      set({ students: studentsData, courses: coursesData });
+      set({ students: studentsData, courses: coursesData, coursesLoading: false });
     } catch (err) {
       set({ error: 'Failed to load students' });
       console.error(err);

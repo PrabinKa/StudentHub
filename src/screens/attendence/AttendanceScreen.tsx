@@ -1,76 +1,47 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { moderateScale, verticalScale } from 'react-native-size-matters';
 import { useTheme } from '../../context/ThemeContext';
 import { getFontSize } from '../../theme/fonts';
-import { useStudentStore } from '../../store/useStudentStore';
 import { useAttendanceStore } from '../../store/useAttendanceStore';
 import { Student } from '../../data/students';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '../../theme/colors';
 import { ScreenWrapper } from '../../components';
+import { getAttendanceStats, getWeeklyData } from '../../utils/attendanceUtils';
+import { useAttendance } from '../../hooks/useAttendance';
 
 
 const AttendanceScreen: React.FC = () => {
   const { theme } = useTheme();
-  const { students, fetchStudents } = useStudentStore();
+  const { getDateAttendance } = useAttendanceStore();
   const {
+    students,
+    attendanceData,
     selectedDate,
-    setSelectedDate,
-    markAttendance,
-    getDateAttendance,
-    loadAttendance,
-    attendanceHistory,
-    loading: attendanceLoading
-  } = useAttendanceStore();
+    isLoading,
+    goToPreviousDay,
+    goToNextDay,
+    handleMarkAttendance,
+  } = useAttendance();
 
-  const [attendanceData, setAttendanceData] = useState<Record<string, boolean>>({});
-  const [isReady, setIsReady] = useState(false);
+  const stats = useMemo(
+    () => getAttendanceStats(students, attendanceData),
+    [students, attendanceData]
+  );
 
-  useEffect(() => {
-    fetchStudents();
-    loadAttendance().then(() => setIsReady(true));
-  }, []);
+  const weeklyData = useMemo(
+    () => getWeeklyData(students, getDateAttendance),
+    [students, getDateAttendance]
+  );
 
-  const updateAttendanceData = useCallback(() => {
-    setAttendanceData(getDateAttendance(selectedDate));
-  }, [selectedDate, getDateAttendance]);
 
-  useEffect(() => {
-    if (isReady) {
-      updateAttendanceData();
-    }
-  }, [isReady, updateAttendanceData, attendanceHistory]);
-
-  const handleMarkAttendance = async (studentId: string, present: boolean) => {
-    await markAttendance(studentId, selectedDate, present);
-  };
 
   const getAttendanceRate = (student: Student): number => {
     const localRecords = getDateAttendance(selectedDate);
     const allDates = [...new Set([...student.attendance.map(a => a.date), selectedDate])];
     const presentCount = allDates.filter(d => localRecords[d] !== false).length;
     return Math.round((presentCount / allDates.length) * 100);
-  };
-
-  const getCourseAttendanceStats = (): { present: number; absent: number } => {
-    const present = students.filter(s => attendanceData[s.id] === true).length;
-    const absent = students.filter(s => attendanceData[s.id] === false).length;
-    return { present, absent };
-  };
-
-  const getWeeklyData = () => {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const today = new Date();
-    return days.map((day, i) => {
-      const date = new Date(today);
-      date.setDate(today.getDate() - (4 - i));
-      const dateStr = date.toISOString().split('T')[0];
-      const dayAttendance = getDateAttendance(dateStr);
-      const presentCount = Object.values(dayAttendance).filter(v => v).length;
-      const total = students.length || 1;
-      return { day, present: presentCount, total: total, percentage: Math.round((presentCount / total) * 100) };
-    });
   };
 
   const renderStudentItem = ({ item }: { item: Student }) => {
@@ -115,12 +86,10 @@ const AttendanceScreen: React.FC = () => {
     );
   };
 
-  const stats = getCourseAttendanceStats();
-  const weeklyData = getWeeklyData();
   const today = new Date().toISOString().split('T')[0];
   const isToday = selectedDate === today;
 
-  if (!isReady || attendanceLoading) {
+  if (isLoading) {
     return (
       <ScreenWrapper>
         <View style={styles.loadingContainer}>
@@ -136,19 +105,11 @@ const AttendanceScreen: React.FC = () => {
         <Text style={[styles.title, { color: theme.textPrimary }]}>Attendance</Text>
 
         <View style={[styles.dateContainer, { backgroundColor: theme.card }]}>
-          <TouchableOpacity onPress={() => {
-            const d = new Date(selectedDate);
-            d.setDate(d.getDate() - 1);
-            setSelectedDate(d.toISOString().split('T')[0]);
-          }}>
+          <TouchableOpacity onPress={goToPreviousDay}>
             <Ionicons name="chevron-back" size={moderateScale(24)} color={theme.primary} />
           </TouchableOpacity>
           <Text style={[styles.selectedDate, { color: theme.textPrimary }]}>{selectedDate}</Text>
-          <TouchableOpacity onPress={() => {
-            const d = new Date(selectedDate);
-            d.setDate(d.getDate() + 1);
-            setSelectedDate(d.toISOString().split('T')[0]);
-          }}>
+          <TouchableOpacity onPress={goToNextDay}>
             <Ionicons name="chevron-forward" size={moderateScale(24)} color={theme.primary} />
           </TouchableOpacity>
         </View>
@@ -201,6 +162,13 @@ const AttendanceScreen: React.FC = () => {
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingBottom: moderateScale(20) }}
           scrollEnabled={false}
+
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={true}
+          updateCellsBatchingPeriod={50}
+          extraData={students}
         />
       </ScrollView>
     </ScreenWrapper>

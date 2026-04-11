@@ -27,6 +27,8 @@ export const StudentCard: React.FC<StudentCardProps> = ({
     const { theme } = useTheme();
     const navigation = useNavigation<StudentCardNavigationProp>();
 
+    console.log('I AM STUDENT CARD')
+
     return (
         <Animated.View
             layout={LinearTransition}

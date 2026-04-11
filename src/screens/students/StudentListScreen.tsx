@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect } from 'react';
-import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
-import { ScreenWrapper, SearchInput, StudentCard } from '../../components';
+import React, { useCallback } from 'react';
+import { StyleSheet, Text, View, FlatList, ActivityIndicator } from 'react-native';
+import { FilterChips, ScreenWrapper, SearchInput, StudentCard } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
-import { useStudentStore } from '../../store/useStudentStore';
 import { moderateScale, verticalScale } from 'react-native-size-matters';
 import { getFontSize } from '../../theme/fonts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Student } from '../../data/students';
 import { calculateAttendance } from '../../utils/calculateAttendance';
 import { TabNavigationProp } from '../../navigation/types';
+import { Course } from '../../data/courses';
+import { useStudents } from '../../hooks/useStudents';
 
 interface StudentListScreenProps {
   navigation?: TabNavigationProp;
@@ -16,41 +17,35 @@ interface StudentListScreenProps {
 
 const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => {
   const { theme } = useTheme();
-  const {
-    fetchStudents,
-    getFilteredStudents,
+  const { filteredStudents,
     courses,
     loading,
+    coursesLoading,
     searchQuery,
     selectedCourse,
     setSearchQuery,
-    setSelectedCourse,
-  } = useStudentStore();
-  const filteredStudents = getFilteredStudents();
+    setSelectedCourse, } = useStudents();
 
-  useEffect(() => {
-    fetchStudents();
-  }, [fetchStudents]);
-
-  const renderStudentCard = useCallback(({index, item }: {index: number, item: Student }) => {
+  const renderStudentCard = useCallback(({ index, item }: { index: number, item: Student }) => {
     const attendance = calculateAttendance(item);
     const course = courses.find(c => c.id === item.courseId);
 
     return (
-      <StudentCard attendance={attendance} course={course} item={item} index={index} />
+      <StudentCard attendance={attendance} course={course || {} as Course} item={item} index={index} />
     );
   }, [courses]);
 
-  const renderEmptyComponent = () => {
-    return (
+  const ListEmptyComponent = useCallback(
+    () => (
       <View style={styles.emptyContainer}>
         <Ionicons name="people-outline" size={moderateScale(60)} color={theme.textSecondary} />
         <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
           No students found
         </Text>
       </View>
-    )
-  }
+    ),
+    [theme.textSecondary]
+  );
 
   return (
     <ScreenWrapper>
@@ -66,42 +61,21 @@ const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => 
 
       {/* Filter students by course */}
       <View style={styles.filterWrapper}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}
-
-          contentContainerStyle={styles.filterContainer} >
-          <TouchableOpacity
-            style={[
-              styles.filterChip,
-              { backgroundColor: !selectedCourse ? theme.primary : theme.card, borderColor: !selectedCourse ? theme.primary : theme.border, marginLeft: 0 },
-            ]}
-            onPress={() => setSelectedCourse(null)}
-          >
-            <Text style={[styles.filterChipText, { color: !selectedCourse ? '#FFFFFF' : theme.textPrimary }]}>
-              All
-            </Text>
-          </TouchableOpacity>
-          {courses.map(course => (
-            <TouchableOpacity
-              key={course.id}
-              style={[
-                styles.filterChip,
-                { backgroundColor: selectedCourse === course.id ? theme.primary : theme.card, borderColor: selectedCourse === course.id ? theme.primary : theme.border },
-              ]}
-              onPress={() => setSelectedCourse(course.id)}
-            >
-              <Text style={[styles.filterChipText, { color: selectedCourse === course.id ? '#FFFFFF' : theme.textPrimary }]}>
-                {course.name}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <View style={styles.filterWrapper}>
+          <FilterChips
+            courses={courses}
+            selectedCourse={selectedCourse}
+            loading={coursesLoading}
+            onSelect={setSelectedCourse}
+          />
+        </View>
       </View>
 
       {/* Student List */}
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.primary} />
-          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading students...</Text>
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading...</Text>
         </View>
       ) : (
         <FlatList
@@ -110,7 +84,17 @@ const StudentListScreen: React.FC<StudentListScreenProps> = ({ navigation }) => 
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={renderEmptyComponent}
+          ListEmptyComponent={ListEmptyComponent}
+
+          // Performance optimizations
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={true}
+          updateCellsBatchingPeriod={50}
+
+          // Helps avoid unnecessary re-renders
+          extraData={filteredStudents}
         />
       )}
     </ScreenWrapper>
@@ -152,6 +136,11 @@ const styles = StyleSheet.create({
     borderRadius: moderateScale(20),
     borderWidth: 1,
     marginLeft: moderateScale(8)
+  },
+  skeletonChip: {
+    width: moderateScale(100),
+    borderWidth: 0,
+    height: verticalScale(30)
   },
   filterChipText: {
     fontSize: getFontSize(13),

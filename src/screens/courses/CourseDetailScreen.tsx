@@ -1,29 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, FlatList, ActivityIndicator } from 'react-native';
-import { ScreenWrapper, StudentCard } from '../../components';
+import { StudentCard } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
-import { useCourseStore } from '../../store/useCourseStore';
-import { useStudentStore } from '../../store/useStudentStore';
-import { moderateScale, verticalScale } from 'react-native-size-matters';
+import { moderateScale } from 'react-native-size-matters';
 import { getFontSize } from '../../theme/fonts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Student } from '../../data/students';
 import { calculateAttendance } from '../../utils/calculateAttendance';
 import { MainStackScreenProps } from '../../navigation/types';
+import { Course } from '../../data/courses';
+import { useCourseDetails } from '../../hooks/useCourseDetails';
 
 type Props = MainStackScreenProps<'CourseStudents'>;
 
 const CourseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const { courseId, courseName } = route.params;
   const { theme } = useTheme();
-  const { courseStudents, loading, fetchCourseStudents } = useCourseStore();
-  const { courses } = useStudentStore();
+  const { loading, courseMap, courseStudents } = useCourseDetails(courseId);
 
-  useEffect(() => {
-    fetchCourseStudents(courseId);
-  }, [courseId, fetchCourseStudents]);
 
-  //Sets navigation header configs when component mounts
   useEffect(() => {
     navigation.setOptions({
       headerShown: true,
@@ -31,41 +26,61 @@ const CourseDetailScreen: React.FC<Props> = ({ route, navigation }) => {
       headerStyle: { backgroundColor: theme.background },
       headerTintColor: theme.textPrimary,
     });
-  }, [navigation, courseName, theme]);
+  }, [courseName, theme]);
 
-  const renderStudentCard = ({ item }: { item: Student }) => {
-    const attendance = calculateAttendance(item);
-    const course = courses.find(c => c.id === item.courseId);
+  const renderStudentCard = useCallback(
+    ({ item }: { item: Student }) => {
+      const attendance = calculateAttendance(item);
+      const course = courseMap.get(item.courseId) ?? ({} as Course);
+      return <StudentCard attendance={attendance} course={course} item={item} />;
+    },
+    [courseMap]
+  );
 
+  const ListEmptyComponent = useCallback(
+    () => (
+      <View style={styles.emptyContainer}>
+        <Ionicons
+          name="people-outline"
+          size={moderateScale(60)}
+          color={theme.textSecondary}
+        />
+        <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+          No students in this course
+        </Text>
+      </View>
+    ),
+    [theme.textSecondary]
+  );
+
+  const keyExtractor = useCallback((item: Student) => item.id, []);
+
+  if (loading) {
     return (
-      <StudentCard attendance={attendance} course={course} item={item} />
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+          Loading...
+        </Text>
+      </View>
     );
-  };
+  }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]} >
-      {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.primary} />
-          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading students...</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={courseStudents}
-          renderItem={renderStudentCard}
-          keyExtractor={item => item.id}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="people-outline" size={moderateScale(60)} color={theme.textSecondary} />
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                No students in this course
-              </Text>
-            </View>
-          }
-        />
-      )}
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <FlatList
+        data={courseStudents}
+        renderItem={renderStudentCard}
+        keyExtractor={keyExtractor}
+        contentContainerStyle={styles.listContainer}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={ListEmptyComponent}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        removeClippedSubviews={true}
+        updateCellsBatchingPeriod={50}
+      />
     </View>
   );
 };

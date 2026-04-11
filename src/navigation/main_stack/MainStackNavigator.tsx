@@ -15,10 +15,10 @@ const MainStackNavigator = () => {
       id='MainStack'
       screenOptions={{
         headerShown: false,
-        animation: 'slide_from_right',
-        animationDuration: 250,
+        animation: 'fade',
         gestureEnabled: true,
         fullScreenGestureEnabled: true,
+        contentStyle: { backgroundColor: theme.background },
       }}
     >
       <Stack.Screen name="BottomTab" component={BottomTabNavigator} />

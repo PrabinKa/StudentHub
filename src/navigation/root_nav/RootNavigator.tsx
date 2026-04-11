@@ -6,20 +6,22 @@ import AuthStackNavigator from '../auth_stack/AuthStackNavigator';
 import MainStackNavigator from '../main_stack/MainStackNavigator';
 import SplashScreen from '../../screens/splash/SplashScreen';
 import { RootStackParamList } from '../types';
+import { useTheme } from '../../context/ThemeContext';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const RootNavigator = () => {
+  const { theme } = useTheme();
   return (
     <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
         id='RootNav'
         screenOptions={{
           headerShown: false,
-          animation: 'slide_from_right',
-          animationDuration: 250,
+          animation: 'fade',
           gestureEnabled: true,
           fullScreenGestureEnabled: true,
+          contentStyle: { backgroundColor: theme.background },
         }}
       >
         <Stack.Screen name='SpalshScreen' component={SplashScreen} />

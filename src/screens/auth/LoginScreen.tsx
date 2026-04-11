@@ -19,7 +19,6 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { loginSchema } from '../../schemas/LoginSchema';
 import { z } from 'zod';
-import { storeData } from '../../utils/storage';
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
@@ -93,7 +92,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             </View>
 
             {/* Form Fields */}
-            <View style={{ marginTop: moderateScale(30), gap: moderateScale(16) }}>
+            <View style={{ marginTop: moderateScale(30), gap: moderateScale(8) }}>
               {/* Username */}
               <Controller
                 control={control}

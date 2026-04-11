@@ -1,13 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { StyleSheet, Text, View, FlatList, ActivityIndicator } from 'react-native';
 import { ScreenWrapper, CourseCard } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
-import { useCourseStore } from '../../store/useCourseStore';
 import { moderateScale } from 'react-native-size-matters';
 import { getFontSize } from '../../theme/fonts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { MainStackNavigationProp } from '../../navigation/types';
 import { Course } from '../../data/courses';
+import { useCourses } from '../../hooks/useCourses';
 
 interface CourseWithStudentCount extends Course {
   studentCount: number;
@@ -19,21 +19,30 @@ interface CourseListScreenProps {
 
 const CourseListScreen: React.FC<CourseListScreenProps> = ({ navigation }) => {
   const { theme } = useTheme();
-  const { courses, loading, fetchCourses } = useCourseStore();
+  const { courses, loading } = useCourses();
 
-  useEffect(() => {
-    fetchCourses();
-  }, [fetchCourses]);
-
-  const handleCoursePress = (course: CourseWithStudentCount) => {
+  const handleCoursePress = useCallback((course: CourseWithStudentCount) => {
     navigation?.navigate('CourseStudents', { courseId: course.id, courseName: course.name });
-  };
+  }, [navigation]);
+
+  const keyExtractor = useCallback((item: { id: any; }) => item.id, []);
 
   const renderCourseCard = ({ item }: { item: CourseWithStudentCount }) => {
     return (
       <CourseCard course={item} onPress={() => handleCoursePress(item)} />
     );
   };
+
+  const renderEmptyComponent = () => {
+    return (
+      <View style={styles.emptyContainer}>
+        <Ionicons name="book-outline" size={moderateScale(60)} color={theme.textSecondary} />
+        <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+          No courses found
+        </Text>
+      </View>
+    )
+  }
 
   return (
     <ScreenWrapper>
@@ -47,23 +56,22 @@ const CourseListScreen: React.FC<CourseListScreenProps> = ({ navigation }) => {
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.primary} />
-          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading courses...</Text>
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading...</Text>
         </View>
       ) : (
         <FlatList
           data={courses}
           renderItem={renderCourseCard}
-          keyExtractor={item => item.id}
+          keyExtractor={keyExtractor}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="book-outline" size={moderateScale(60)} color={theme.textSecondary} />
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                No courses found
-              </Text>
-            </View>
-          }
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={true}
+          updateCellsBatchingPeriod={50}
+          extraData={courses}
+          ListEmptyComponent={renderEmptyComponent}
         />
       )}
     </ScreenWrapper>
