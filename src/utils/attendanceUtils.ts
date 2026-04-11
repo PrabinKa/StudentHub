@@ -12,20 +12,23 @@ export const getAttendanceStats = (
 export const getWeeklyData = (
   students: Student[],
   getDateAttendance: (date: string) => Record<string, boolean>,
+  selectedDate: string,
 ) => {
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const today = new Date();
+  const baseDate = new Date(selectedDate);
   const total = students.length || 1;
 
-  return days.map((day, i) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() - (4 - i));
+  const dayOfWeek = baseDate.getDay();
+  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+
+  return days.map((_, i) => {
+    const date = new Date(baseDate);
+    date.setDate(baseDate.getDate() + mondayOffset + i);
     const dateStr = date.toISOString().split("T")[0];
-    const presentCount = Object.values(getDateAttendance(dateStr)).filter(
-      Boolean,
-    ).length;
+    const dateAttendance = getDateAttendance(dateStr);
+    const presentCount = Object.values(dateAttendance).filter(Boolean).length;
     return {
-      day,
+      day: days[i],
       percentage: Math.round((presentCount / total) * 100),
     };
   });

@@ -50,5 +50,6 @@ export const useAttendance = () => {
     goToNextDay,
     handleMarkAttendance,
     getDateAttendance,
+    attendanceHistory,
   };
 };

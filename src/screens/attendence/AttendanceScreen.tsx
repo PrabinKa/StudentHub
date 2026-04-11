@@ -23,6 +23,7 @@ const AttendanceScreen: React.FC = () => {
     goToPreviousDay,
     goToNextDay,
     handleMarkAttendance,
+    attendanceHistory,
   } = useAttendance();
 
   const stats = useMemo(
@@ -31,8 +32,8 @@ const AttendanceScreen: React.FC = () => {
   );
 
   const weeklyData = useMemo(
-    () => getWeeklyData(students, getDateAttendance),
-    [students, getDateAttendance]
+    () => getWeeklyData(students, getDateAttendance, selectedDate),
+    [students, getDateAttendance, selectedDate, attendanceHistory]
   );
 
 
